@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   var L = window.Logic, Store = window.Store, D = window.QUIZ_DATA;
-  var APP_VERSION = "v8"; // sw.js の CACHE と同じ版にする（scripts/tests/test_app_release.py が確認）
+  var APP_VERSION = "v9"; // sw.js の CACHE と同じ版にする（scripts/tests/test_app_release.py が確認）
   var root = document.getElementById("app");
 
   var cats = D.categories;
@@ -578,14 +578,24 @@
       toast(e.target.checked ? "確認前の問題も出題します" : "確認済みの問題だけ出題します");
     } });
     cb.checked = !!Store.state.settings.includeDraft;
-    var file = h("input", { type: "file", accept: "application/json,.json", class: "sr", id: "imp", onchange: function (e) {
+    // 拡張子では絞らない（共有で保存したファイルは、拡張子が付かないことがある）
+    var file = h("input", { type: "file", class: "sr", id: "imp", onchange: function (e) {
       var f = e.target.files[0]; if (!f) return;
       var rd = new FileReader();
       rd.onload = function () {
-        ask("いまの記録は上書きされます。読み込みますか？", "読み込む", "キャンセル", true).then(function (ok) {
+        var parsed;
+        try { parsed = Store.parseBackup(rd.result); } catch (err) { toast(err instanceof SyntaxError ? "このアプリの書き出しファイルではありません" : err.message); e.target.value = ""; return; }
+        var msg = parsed.kind === "analysis"
+          ? "この分析用データの回答 " + parsed.answers + "件を、いまの記録に追加します（すでにある回答は重なりません）。読み込みますか？"
+          : "いまの記録は上書きされます。読み込みますか？";
+        ask(msg, "読み込む", "キャンセル", parsed.kind !== "analysis").then(function (ok) {
           if (!ok) return;
-          Store.importJson(rd.result).then(function () { toast("読み込みました"); viewSettings(); }, function (err) { toast(err.message); });
+          Store.importJson(rd.result).then(function (r) {
+            toast(r.kind === "analysis" ? "回答 " + r.added + "件を追加しました" : "読み込みました");
+            viewSettings();
+          }, function (err) { toast(err.message); });
         });
+        e.target.value = ""; // 同じファイルをもう一度選べるように
       };
       rd.readAsText(f);
     } });
@@ -599,7 +609,8 @@
       analysisCard(),
       h("section", { class: "card" }, [
         h("h2", { text: "記録のバックアップ" }),
-        h("p", { class: "hint", text: "記録はこの端末のブラウザに保存されます。機種変更の前に書き出してください。" }),
+        h("p", { class: "hint", text: "記録は、サーバーではなく、この端末のブラウザの中にだけ保存されます。ブラウザのデータを消したときや、長く使わなかったときに、消えることがあります。ときどき「分析用データを送る」か「記録を書き出す」で、控えを残してください。" }),
+        h("p", { class: "hint", id: "storage-state", text: "保存の状態：確認中…" }),
         h("div", { class: "stack" }, [
           h("button", { class: "btn", type: "button", text: "記録を書き出す", onclick: exportData }),
           h("label", { class: "btn", for: "imp", tabindex: "0", role: "button", text: "記録を読み込む", onkeydown: function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } } }),
@@ -608,10 +619,17 @@
             ask("回答履歴と復習予定をすべて消します。元に戻せません。", "消す", "キャンセル", true).then(function (ok) { if (ok) Store.reset().then(function () { toast("消しました"); viewSettings(); }); });
           } }),
         ]),
-        Store.persistent ? null : h("p", { class: "hint", text: "このブラウザでは保存領域が使えないため、簡易保存になっています。" }),
       ]),
       h("p", { class: "hint", style: "margin-top:12px", text: "問題データ：" + D.questions.length + "問・" + D.built_at + " 作成　アプリの版：" + APP_VERSION }),
     ], { nav: "home" });
+    Store.diagnostics().then(function (d) {
+      var el = document.getElementById("storage-state");
+      if (!el) return;
+      var parts = ["保存の状態：" + (d.backend === "indexeddb" ? "このブラウザに保存" : "簡易保存（このブラウザは通常の保存領域が使えません）"), "回答 " + d.counts.answers + "件"];
+      if (d.persisted === true) parts.push("消されにくい設定");
+      else if (d.persisted === false && d.backend === "indexeddb") parts.push("端末の容量が足りなくなると消えることがあります");
+      el.textContent = parts.join("・");
+    });
   }
   function download(text, filename) {
     var blob = new Blob([text], { type: "application/json" });
@@ -709,10 +727,22 @@
   }
   window.UI = { h: h, svgEl: svgEl, esc: esc, mount: mount, toast: toast, ask: ask, icon: icon, short: short, catById: catById, begin: begin, refreshNav: refreshNav };
 
+  // 保存領域を開けない・読めないとき、「空」として進まない（進むと、保存済みの記録が見えなくなる）
+  function viewStorageError(err) {
+    mount([
+      h("header", { class: "top" }, h("h1", { text: "記録を読み込めませんでした", style: "font-size:22px" })),
+      h("section", { class: "card" }, [
+        h("p", { text: "解いた記録が消えたわけではありません。このブラウザの保存領域を、いま開けないだけの可能性が高いです。" }),
+        h("p", { class: "hint", text: "理由：" + (err && err.message || "不明") }),
+        h("div", { class: "stack" }, h("button", { class: "btn primary", type: "button", text: "もう一度読み込む", onclick: function () { location.reload(); } })),
+      ]),
+      h("p", { class: "hint", style: "margin-top:12px", text: "開けないときは、このアプリを開いているほかのタブを閉じ、ブラウザを一度終了してから開き直してください。それでも読み込めないときは、新しい回答を重ねる前に、お知らせください。（アプリの版：" + APP_VERSION + "）" }),
+    ]);
+  }
   Store.init().then(function () {
     route();
     window.Study.preload().then(refreshNav);
     if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) navigator.serviceWorker.register("sw.js").catch(function () {});
-  });
+  }, viewStorageError);
   window.__quiz = { S: S, Store: Store };
 })();
