@@ -1,0 +1,543 @@
+/* 資格の画面。design/cert-tab/index.html（Juice の案）の値をそのまま使い、body.cert-page の中だけに効かせる。 */
+body.cert-page {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f7f7f7;
+  --surface-notice: #f6f6f6;
+  --ink: #111111;
+  --ink-strong: #000000;
+  --ink-muted: #666666;
+  --accent-associate: #2f6df6;
+  --accent-developer: #f5b82e;
+  --accent-architect-f: #e8681f;
+  --accent-architect-p: #7c3aed;
+  --track: #eeeeee;
+  --status-bg: #fdf6db;
+  --status-ink: #b58b2a;
+  --review-bg: #fff0f0;
+  --review-ink: #c0393b;
+  --ai-border: #8b5cf6;
+  --shadow-card: 0 2px 8px rgba(70, 114, 182, 0.07);
+  --shadow-card-hover: 0 4px 14px rgba(70, 114, 182, 0.12);
+  --shadow-btn: 0 1px 6px rgba(95, 99, 97, 0.08);
+  --radius-card: 12px;
+  --radius-pill: 8px;
+  --radius-active: 10px;
+  --radius-bar: 4px;
+  --font-sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.cert-page .app, .cert-page .app.no-nav { max-width: 430px; padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px)); background: var(--bg); box-shadow: none; }
+.cert-page .app.no-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* Top Header */
+.cert-page .top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 10px;
+}
+
+.cert-page .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cert-page .brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.cert-page .brand-name {
+  font-size: 14px;
+  line-height: 17px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+
+.cert-page .brand-sub {
+  font-size: 9px;
+  line-height: 11px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.cert-page .mascot {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  object-fit: contain;
+  display: block;
+}
+
+.cert-page .schedule-tag {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: var(--surface-notice);
+  padding: 5px 9px;
+  border-radius: var(--radius-pill);
+}
+
+/* Main Content */
+.cert-page main {
+  padding: 8px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cert-page .page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cert-page .page-title {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  color: var(--ink);
+}
+
+.cert-page .page-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* 4-Exam Selector Grid */
+.cert-page .exam-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.cert-page .exam-chip {
+  appearance: none;
+  border: none;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px 14px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  transition: box-shadow 200ms ease, transform 120ms ease, background-color 150ms ease;
+}
+
+.cert-page .exam-chip:active {
+  transform: scale(0.97);
+}
+
+.cert-page .exam-chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.cert-page .exam-chip[aria-selected="true"] {
+  box-shadow: 0 0 0 2px var(--chip-accent), var(--shadow-card-hover);
+}
+
+.cert-page .exam-chip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cert-page .exam-chip-code {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+}
+
+.cert-page .exam-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chip-accent);
+  flex-shrink: 0;
+}
+
+.cert-page .exam-chip-name {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.cert-page .exam-chip-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.cert-page .exam-chip-score {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.cert-page .status-pill {
+  display: inline-block;
+  background: var(--status-bg);
+  color: var(--status-ink);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+}
+
+/* Active Exam Hero Card */
+.cert-page .hero-card {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: box-shadow 200ms ease;
+}
+
+.cert-page .hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cert-page .hero-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cert-page .hero-code {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+  color: var(--ink);
+}
+
+.cert-page .hero-name {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.cert-page .review-badge {
+  display: inline-flex;
+  align-items: center;
+  background: var(--review-bg);
+  color: var(--review-ink);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cert-page .hero-specs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--track);
+  border-bottom: 1px solid var(--track);
+}
+
+.cert-page .spec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cert-page .spec-label {
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--ink-muted);
+}
+
+.cert-page .spec-value {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.cert-page .hero-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cert-page .hero-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cert-page .hero-progress-label {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.cert-page .hero-progress-value {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.cert-page .bar-track {
+  width: 100%;
+  height: 6px;
+  background: var(--track);
+  border-radius: var(--radius-bar);
+  overflow: hidden;
+}
+
+.cert-page .bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-bar);
+  transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cert-page .mock-cta {
+  appearance: none;
+  border: none;
+  width: 100%;
+  background: var(--ink-strong);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  padding: 13px 16px;
+  border-radius: var(--radius-active);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.cert-page .mock-cta:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cert-page .mock-cta:disabled {
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.cert-page .mock-cta:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Section Header */
+.cert-page .section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cert-page .section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cert-page .section-title {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+}
+
+.cert-page .section-meta {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Domain Practice Rows */
+.cert-page .domain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cert-page .domain-row {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  transition: box-shadow 200ms ease;
+}
+
+.cert-page .domain-row:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.cert-page .domain-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cert-page .domain-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+
+.cert-page .domain-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cert-page .domain-weight {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.cert-page .domain-acc {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cert-page .domain-acc-weak {
+  color: var(--review-ink);
+}
+
+.cert-page .play-btn {
+  appearance: none;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--ink);
+  box-shadow: var(--shadow-btn);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.cert-page .play-btn:hover {
+  background: var(--track);
+}
+
+.cert-page .play-btn:active {
+  transform: scale(0.94);
+}
+
+.cert-page .play-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.cert-page .empty-card {
+  background: var(--surface-notice);
+  border-radius: var(--radius-card);
+  padding: 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cert-page .empty-text {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--ink-muted);
+}
+
+
+.cert-page .top-header { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+
+/* 下のナビ（画面案の形。中身は app.js の navBar） */
+.cert-page .nav { left: 50%; right: auto; transform: translateX(-50%); width: 100%; max-width: 430px; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px); border-top: 1px solid var(--track); padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.cert-page .nav ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.cert-page .nav a { height: auto; font-size: 10px; line-height: 13px; padding: 6px 4px; border-radius: var(--radius-active); gap: 4px; }
+.cert-page .nav a svg { width: 20px; height: 20px; }
+.cert-page .nav a[aria-current="page"] { background: var(--ink-strong); color: #fff; font-weight: 600; }
+.cert-page .nav .dot { top: 2px; }
+
+/* 解答・結果の画面。上の部品の組み合わせで作る（足すのは並べ方と選択の印だけ） */
+.cert-page :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cert-page .ico16 { width: 16px; height: 16px; }
+.cert-page .ico12 { width: 12px; height: 12px; }
+.cert-page .review-badge { border: 0; font-family: var(--font-sans); }
+.cert-page .play-btn:disabled { opacity: .4; cursor: default; }
+.cert-page .domain-list > .domain-row.result, .cert-page div.choice-row { cursor: default; }
+.cert-page .quiz-top { display: flex; align-items: center; gap: 10px; }
+.cert-page .quiz-top .bar-track { flex: 1; }
+.cert-page .question-text { font-size: 15px; line-height: 1.7; font-weight: 600; white-space: pre-wrap; }
+.cert-page .choice-row { width: 100%; border: 0; text-align: left; font: inherit; color: var(--ink); justify-content: flex-start; }
+.cert-page .choice-row.on, .cert-page .choice-row.right, .cert-page .choice-row.wrong { box-shadow: 0 0 0 2px var(--chip-accent), var(--shadow-card-hover); }
+.cert-page .choice-row.on .play-btn { background: var(--ink-strong); color: #fff; }
+.cert-page .choice-row .play-btn { font-size: 12px; font-weight: 700; }
+.cert-page .choice-row > .status-pill, .cert-page .choice-row > .review-badge { flex: none; }
+.cert-page .empty-card.explain { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.cert-page .explain p { font-size: 13px; line-height: 1.8; white-space: pre-wrap; }
+.cert-page .explain summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.cert-page .source { font-size: 11px; color: var(--ink-muted); overflow-wrap: anywhere; }
+.cert-page .question-text, .cert-page .domain-main, .cert-page .explain { overflow-wrap: anywhere; }
+.cert-page .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cert-page .mock-cta.sub { background: var(--surface-muted); color: var(--ink); box-shadow: var(--shadow-btn); }
+.cert-page .mock-cta.sub:disabled { color: var(--ink-muted); opacity: .5; }
+.cert-page .number-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; justify-items: center; }
+.cert-page .number-grid .play-btn { font-size: 11px; font-weight: 600; }
+.cert-page .number-grid .play-btn.done { background: var(--ink-strong); color: #fff; }
+.cert-page .number-grid .play-btn[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* 確認ダイアログとお知らせ */
+.cert-page .modal .btn { border-color: var(--ink-strong); border-width: 1px; border-radius: var(--radius-active); color: var(--ink); height: 48px; font-size: 14px; }
+.cert-page .modal .btn.primary { background: var(--ink-strong); color: #fff; }
+.cert-page .toast { background: var(--ink-strong); border-radius: var(--radius-active); font-size: 13px; font-weight: 500; bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }

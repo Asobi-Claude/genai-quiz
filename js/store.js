@@ -18,17 +18,33 @@
     return e;
   }
 
+  function emptyCert() { return { answers: [], reviews: {}, mocks: [] }; }
+
   function createStore(opts) {
     opts = opts || {};
     var openTimeoutMs = opts.openTimeoutMs || 20000; // 起動直後の端末は遅いことがある。短く見切らない
     var db = null;
     var mode = "idb"; // "idb" | "ls"（IndexedDB が無い環境）| "failed"（開けない・読めない。書き込まない）
-    var state = { answers: [], sessions: [], scores: [], reviews: {}, checks: [], study: {}, settings: { includeDraft: false } };
+    var state = { answers: [], sessions: [], scores: [], reviews: {}, checks: [], study: {}, cert: emptyCert(), settings: { includeDraft: false } };
 
     function normalize() {
       state.settings.reader = Object.assign({}, READER_DEFAULT, state.settings.reader);
       if (!Array.isArray(state.checks)) state.checks = [];
       if (!state.study || typeof state.study !== "object") state.study = {};
+      state.cert = Object.assign(emptyCert(), state.cert);
+    }
+    // 資格の記録は、meta の1件にまとめて持つ。保存領域の版を上げないので、今の記録の形は変わらない。
+    // shortcut: 1件を丸ごと書き直す。解答が数万件になったら専用の store に分ける（DB_VER を上げる）
+    function saveCert() { write("meta", function (o) { o.put({ key: "cert", value: state.cert }); }); }
+    // 別の場所の資格の記録を取り込む（同じ解答・模試は重ねない。復習予定は今あるものを優先）
+    function mergeCert(c) {
+      if (!c) return;
+      var seen = {};
+      state.cert.answers.forEach(function (a) { seen[a.qid + "|" + a.ts] = true; });
+      (c.answers || []).forEach(function (a) { if (a && a.qid && !seen[a.qid + "|" + a.ts]) { seen[a.qid + "|" + a.ts] = true; state.cert.answers.push(a); } });
+      (c.mocks || []).forEach(function (m) { if (m && m.id && !state.cert.mocks.some(function (x) { return x.id === m.id; })) state.cert.mocks.push(m); });
+      Object.keys(c.reviews || {}).forEach(function (q) { if (!state.cert.reviews[q]) state.cert.reviews[q] = c.reviews[q]; });
+      saveCert();
     }
 
     // 戻り値: db / null（IndexedDB が使えない環境）。開けないときは kind: "failed" で拒否する。
@@ -102,6 +118,7 @@
       state.scores.forEach(function (x) { sc[x.ts] = true; });
       (fb.scores || []).forEach(function (x) { if (x && x.ts && !sc[x.ts]) { sc[x.ts] = true; Store.addScore(x); } });
       Object.keys(fb.reviews || {}).forEach(function (q) { if (!state.reviews[q]) Store.setReview(q, fb.reviews[q]); });
+      mergeCert(fb.cert);
       try { localStorage.removeItem(LS_KEY); } catch (e) { /* 何もしない */ }
     }
 
@@ -131,7 +148,7 @@
             state.scores = r[2].sort(function (a, b) { return a.ts - b.ts; });
             state.reviews = {};
             r[3].forEach(function (x) { state.reviews[x.qid] = x; });
-            r[4].forEach(function (m) { if (m.key === "settings") Object.assign(state.settings, m.value); });
+            r[4].forEach(function (m) { if (m.key === "settings") Object.assign(state.settings, m.value); else if (m.key === "cert") state.cert = m.value; });
             state.checks = r[5];
             state.study = {};
             r[6].forEach(function (x) { state.study[x.key] = x.value; });
@@ -184,12 +201,20 @@
         state.study[reportId] = Object.assign({}, state.study[reportId], patch);
         write("study", function (o) { o.put({ key: reportId, value: state.study[reportId] }); });
       },
+      // 資格の解答。reviews は {qid: 新しい予定 | null（卒業）}、mock は模試の結果（練習では無し）
+      addCert: function (answers, reviews, mock) {
+        if (mode === "failed") return;
+        Array.prototype.push.apply(state.cert.answers, answers);
+        Object.keys(reviews).forEach(function (q) { if (reviews[q]) state.cert.reviews[q] = reviews[q]; else delete state.cert.reviews[q]; });
+        if (mock) state.cert.mocks.push(mock);
+        saveCert();
+      },
       saveSettings: function () { write("meta", function (o) { o.put({ key: "settings", value: state.settings }); }); },
       exportJson: function () {
         return JSON.stringify({ app: "genai-quiz", format: 1, exported_at: new Date().toISOString(),
           answers: state.answers, sessions: state.sessions, scores: state.scores,
           reviews: Object.keys(state.reviews).map(function (k) { return state.reviews[k]; }),
-          checks: state.checks, study: state.study,
+          checks: state.checks, study: state.study, cert: state.cert,
           settings: state.settings }, null, 1);
       },
       // 書き出しファイルの種類を調べる。"full"＝記録のバックアップ（上書きで復元）、
@@ -212,8 +237,11 @@
           (d.reviews || []).forEach(function (r) { if (r && r.qid && !state.reviews[r.qid]) Store.setReview(r.qid, r); });
           return Promise.resolve({ kind: "analysis", added: added });
         }
+        // 資格が入っていない古いバックアップを読み込んでも、資格の記録は残す
+        var cert = d.cert || state.cert;
         return clearAll().then(function () {
           state.answers = []; state.sessions = []; state.scores = []; state.reviews = {}; state.checks = []; state.study = {};
+          state.cert = emptyCert(); mergeCert(cert);
           d.answers.forEach(function (a) { Store.addAnswer(a); });
           (d.sessions || []).forEach(function (s) { Store.addSession(s); });
           (d.scores || []).forEach(function (s) { Store.addScore(s); });
@@ -229,6 +257,7 @@
       reset: function () {
         return clearAll().then(function () {
           state.answers = []; state.sessions = []; state.scores = []; state.reviews = {}; state.checks = []; state.study = {};
+          state.cert = emptyCert();
           try { localStorage.removeItem(LS_KEY); } catch (e) { /* 何もしない */ }
         });
       },

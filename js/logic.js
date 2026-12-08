@@ -275,7 +275,44 @@
     return Math.max(0, Math.min(i, Math.max(count - 1, 0)));
   }
 
+  /* ---------- 資格 ---------- */
+  /* 模試の分野ごとの出題数。配点比（端数は大きい順）。問題が足りない分野の分は、ほかの分野に配る。 */
+  function certAllocate(total, domains, avail) {
+    var out = {}, left = total;
+    domains.forEach(function (d) { out[d.domain] = 0; });
+    var open = domains.filter(function (d) { return avail[d.domain] > 0; });
+    while (left > 0 && open.length) {
+      var sum = open.reduce(function (n, d) { return n + d.weight; }, 0);
+      var shares = open.map(function (d) {
+        var x = left * d.weight / sum;
+        return { d: d, n: Math.floor(x), r: x - Math.floor(x) };
+      });
+      var rest = shares.reduce(function (n, s) { return n - s.n; }, left);
+      shares.sort(function (a, b) { return b.r - a.r || b.d.weight - a.d.weight; });
+      shares.forEach(function (s, i) {
+        var take = Math.min(s.n + (i < rest ? 1 : 0), avail[s.d.domain] - out[s.d.domain]);
+        out[s.d.domain] += take;
+        left -= take;
+      });
+      open = open.filter(function (d) { return out[d.domain] < avail[d.domain]; });
+    }
+    return out;
+  }
+
+  /* 未出題を優先し、次に、最後に出した時刻が古いものから n 問。 */
+  function certPick(pool, n, lastSeen, rnd) {
+    return shuffle(pool, rnd)
+      .sort(function (a, b) { return (lastSeen[a.id] || 0) - (lastSeen[b.id] || 0); })
+      .slice(0, n);
+  }
+
+  /* 複数選択は、選んだ組が正解の組と一致したときだけ正解。 */
+  function certCorrect(q, picked) {
+    return picked.length === q.answers.length && q.answers.every(function (a) { return picked.indexOf(a) >= 0; });
+  }
+
   return {
+    certAllocate: certAllocate, certPick: certPick, certCorrect: certCorrect,
     buildAnalysisExport: buildAnalysisExport, clampChapter: clampChapter,
     WEIGHTS: WEIGHTS, WINDOW: WINDOW, LEVEL_MIN: LEVEL_MIN, RATIOS: RATIOS,
     REVIEW_DAYS: REVIEW_DAYS, JUDGE_MIN: JUDGE_MIN,
