@@ -258,7 +258,7 @@
         return clearAll().then(function () {
           state.answers = []; state.sessions = []; state.scores = []; state.reviews = {}; state.checks = []; state.study = {};
           state.cert = emptyCert();
-          try { localStorage.removeItem(LS_KEY); } catch (e) { /* 何もしない */ }
+          try { localStorage.removeItem(LS_KEY); localStorage.removeItem("genai-quiz-mock"); } catch (e) { /* 何もしない */ }
         });
       },
     };

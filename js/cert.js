@@ -382,8 +382,8 @@
     page([
       pageHead(R.title + "の結果", exam.code),
       h("section", { class: "hero-card" }, [
-        specs([["正解", R.correct + "問"], ["出題数", total + "問"], ["所要時間", mm + "分" + (ss < 10 ? "0" : "") + ss + "秒"]]),
         progress("正答率", total ? R.correct / total * 100 : null, LOOK[R.exam].accent),
+        specs([["正解", R.correct + "問"], ["出題数", total + "問"], ["所要時間", mm + "分" + (ss < 10 ? "0" : "") + ss + "秒"]]),
         cta("資格に戻る", function () { history.replaceState({}, "", "#/cert"); viewHome(); }),
       ]),
       section("分野別の結果", "配点と正答率", rows),
