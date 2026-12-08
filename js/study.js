@@ -66,7 +66,7 @@
 
   function viewList() {
     var h = UI().h;
-    var head = h("header", { class: "top" }, h("h1", { text: "学習", style: "font-size:24px" }));
+    var head = h("header", { class: "top" }, h("h1", { text: "学習" }));
     var body = h("div", { class: "study-list" }, h("p", { class: "empty", text: "読み込み中…" }));
     UI().mount([head, body], { nav: "study" });
     loadIndex().then(function (idx) {
@@ -253,7 +253,7 @@
         reader.appendChild(top); reader.appendChild(body);
         reader.appendChild(h("div", { class: "r-bar" }, [tocBtn, count, next]));
         applyAll();
-        UI().mount(reader, {});
+        UI().mount(reader, { bare: true });
         show(cur, false);
       });
     }).catch(function () {

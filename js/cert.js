@@ -1,4 +1,4 @@
-/* 資格タブ: 試験の選択、分野別練習、模試、復習。画面の部品は design/cert-tab の案（css/cert.css）。
+/* 資格タブ: 試験の選択、分野別練習、模試、復習。画面の部品は design/cert-tab の案（css/style.css）。
    UI の小道具は app.js が window.UI で公開する。記録は Store.state.cert（生成AIクイズの記録とは別）。 */
 (function () {
   "use strict";
@@ -46,13 +46,7 @@
 
   /* ---------- 部品 ---------- */
   function page(main, nav) {
-    window.UI.mount([
-      h("header", { class: "top-header" }, [
-        h("div", { class: "brand" }, [h("span", { class: "brand-name", text: "生成AIクイズ" }), h("img", { class: "mascot", src: "icons/cert-mascot.webp", alt: "", width: "32", height: "32" })]),
-        h("span", { class: "schedule-tag", text: "2027年1〜2月受験予定" }),
-      ]),
-      h("main", null, main),
-    ], { cert: true, nav: nav ? "cert" : null });
+    window.UI.mount(main.filter(Boolean), { nav: nav ? "cert" : null, side: h("span", { class: "schedule-tag", text: "2027年1〜2月受験予定" }) });
   }
   function pageHead(title, sub) {
     return h("div", { class: "page-head" }, [h("h1", { class: "page-title", text: title }), h("span", { class: "page-sub", text: sub })]);

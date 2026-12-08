@@ -44,9 +44,16 @@
     opts = opts || {};
     document.body.style.background = ""; // 読む画面の背景テーマを戻す
     root.className = "app" + (opts.nav ? "" : " no-nav");
-    document.body.classList.toggle("cert-page", !!opts.cert); // 資格の画面だけの見た目（css/cert.css）
-    root.replaceChildren.apply(root, [].concat(nodes, opts.nav ? [navBar(opts.nav)] : []).filter(Boolean));
+    var body = opts.bare ? [].concat(nodes) : [brandHeader(opts.side), h("main", null, nodes)];
+    root.replaceChildren.apply(root, body.concat(opts.nav ? [navBar(opts.nav)] : []));
     window.scrollTo(0, 0);
+  }
+  // 全画面共通の上の帯。side は右側に置くもの
+  function brandHeader(side) {
+    return h("header", { class: "top-header" }, [
+      h("div", { class: "brand" }, [h("span", { class: "brand-name", text: "生成AIクイズ" }), h("img", { class: "mascot", src: "icons/cert-mascot.webp", alt: "", width: "32", height: "32" })]),
+      side,
+    ]);
   }
   function toast(msg, ms) {
     var t = h("div", { class: "toast", role: "status", text: msg });
@@ -118,49 +125,42 @@
     function poly(vals) { return vals.map(function (v, i) { return pt(i, v).map(function (x) { return x.toFixed(1); }).join(","); }).join(" "); }
     var s = "";
     [25, 50, 75, 100].forEach(function (r) {
-      s += '<polygon points="' + poly(cats.map(function () { return r; })) + '" fill="none" stroke="#E3E6EE" stroke-width="1"/>';
+      s += '<polygon points="' + poly(cats.map(function () { return r; })) + '" fill="none" stroke="#eeeeee" stroke-width="1"/>';
     });
     cats.forEach(function (c, i) {
       var p = pt(i, 100);
-      s += '<line x1="150" y1="150" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#E3E6EE"/>';
+      s += '<line x1="150" y1="150" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#eeeeee"/>';
     });
-    if (base) s += '<polygon points="' + poly(cats.map(function (c) { return snapScore(base, c.id); })) + '" fill="none" stroke="#8A90A2" stroke-width="1.6" stroke-dasharray="4 3"/>';
-    if (cur) s += '<polygon points="' + poly(cats.map(function (c) { return snapScore(cur, c.id); })) + '" fill="#2E54D6" fill-opacity=".22" stroke="#2E54D6" stroke-width="2" stroke-linejoin="round"/>';
+    if (base) s += '<polygon points="' + poly(cats.map(function (c) { return snapScore(base, c.id); })) + '" fill="none" stroke="#666666" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    if (cur) s += '<polygon points="' + poly(cats.map(function (c) { return snapScore(cur, c.id); })) + '" fill="#2f6df6" fill-opacity=".22" stroke="#2f6df6" stroke-width="2" stroke-linejoin="round"/>';
     cats.forEach(function (c, i) {
       var a = (-90 + i * 360 / n) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
       var x = cx + (R + 14) * ca, y = cy + (R + 14) * sa;
       var anchor = ca > 0.3 ? "start" : ca < -0.3 ? "end" : "middle";
       var ty = sa > 0.3 ? y + 8 : sa < -0.3 ? y - 14 : y - 6;
-      var lv = snapLevel(cur, c.id), bl = snapLevel(base, c.id), d = "", cls = "#5A6072";
-      if (cur && base && lv && bl && lv !== bl) { d = lv > bl ? " ▲" + (lv - bl) : " ▼" + (bl - lv); cls = lv > bl ? "#2E54D6" : "#C2571A"; }
-      s += '<text x="' + x.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" font-size="11.5" fill="#1B1E2B" font-weight="500">' + esc(short(c)) + "</text>";
+      var lv = snapLevel(cur, c.id), bl = snapLevel(base, c.id), d = "", cls = "#666666";
+      if (cur && base && lv && bl && lv !== bl) { d = lv > bl ? " ▲" + (lv - bl) : " ▼" + (bl - lv); cls = lv > bl ? "#2f6df6" : "#c0393b"; }
+      s += '<text x="' + x.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" font-size="11.5" fill="#111111" font-weight="500">' + esc(short(c)) + "</text>";
       s += '<text x="' + x.toFixed(1) + '" y="' + (ty + 14).toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" fill="' + cls + '" font-weight="700">' + (cur ? lvLabel(lv) : "—") + d + "</text>";
     });
     return svgEl(s, "radar", "-70 0 440 300", label);
   }
 
   /* ---------- ナビ ---------- */
+  // ナビのアイコンは画面案のもの（gear は設定ボタン用）
   var ICONS = {
-    home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-    chart: '<path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-    review: '<path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-    study: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
-    gear: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    home: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>',
+    chart: '<path d="M6 20v-6M12 20V8M18 20V4"/>',
+    review: '<polyline points="4 4 4 10 10 10"/><path d="M20 12a8 8 0 1 1-2.34-5.66L4 10"/>',
+    study: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 7h8M8 11h6"/>',
+    cert: '<circle cx="12" cy="9" r="5"/><polyline points="9 13.5 8 21 12 18.5 16 21 15 13.5"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   };
-  // 資格の画面のナビは、画面案のアイコンを使う
-  var line = function (d) { return '<g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + d + "</g>"; };
-  var CERT_ICONS = {
-    home: line('<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>'),
-    chart: line('<path d="M6 20v-6M12 20V8M18 20V4"/>'),
-    review: line('<polyline points="4 4 4 10 10 10"/><path d="M20 12a8 8 0 1 1-2.34-5.66L4 10"/>'),
-    study: line('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 7h8M8 11h6"/>'),
-  };
-  ICONS.cert = line('<circle cx="12" cy="9" r="5"/><polyline points="9 13.5 8 21 12 18.5 16 21 15 13.5"/>');
-  function icon(name, set) { var d = document.createElement("div"); d.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ((set && set[name]) || ICONS[name]) + "</svg>"; return d.firstChild; }
+  function icon(name) { var d = document.createElement("div"); d.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + "</svg>"; return d.firstChild; }
   function navBar(cur) {
     var due = L.dueReviews(Store.state.reviews, today()).length;
     function item(id, label, ic) {
-      var a = h("a", { href: "#/" + id, "aria-current": cur === id ? "page" : null }, [icon(ic, cur === "cert" ? CERT_ICONS : null), label]);
+      var a = h("a", { href: "#/" + id, "aria-current": cur === id ? "page" : null }, [icon(ic), label]);
       if (id === "review" && due) a.appendChild(h("span", { class: "dot", text: String(due), "aria-label": "復習 " + due + "問" }));
       if (id === "study" && window.Study && window.Study.hasNew()) a.appendChild(h("span", { class: "dot new", "aria-label": "新しいレポートがあります" }));
       return h("li", null, a);
@@ -203,13 +203,7 @@
 
     var nPool = pool().length;
     mount([
-      h("header", { class: "top" }, [
-        h("div", { class: "brand" }, [svgEl(LOGO_SVG, "logo", "0 0 96 96", "生成AIクイズのロゴ"), h("div", null, [h("p", { class: "sub", text: greet }), h("h1", { text: "生成AIクイズ" })])]),
-        h("div", { style: "display:flex;align-items:center;gap:6px" }, [
-          h("span", { class: "chip blue", text: "連続 " + streak + "日" }),
-          h("a", { class: "icon-btn", href: "#/settings", "aria-label": "設定" }, icon("gear")),
-        ]),
-      ]),
+      h("header", { class: "top" }, [h("h1", { text: "ホーム" }), h("span", { class: "sub", text: greet })]),
       h("section", { class: "card", "aria-label": "分類別レベル" }, cardKids),
       reviewCard,
       h("div", { class: "stack" }, [
@@ -218,7 +212,10 @@
         h("button", { class: "btn ghost", type: "button", onclick: viewPick }, "分類を選ぶ"),
       ]),
       nPool < 12 ? h("p", { class: "hint", text: "出題できる問題が少ないため、設定を確認してください。" }) : null,
-    ], { nav: "home" });
+    ], { nav: "home", side: h("div", { class: "head-tools" }, [
+      h("span", { class: "schedule-tag", text: "連続 " + streak + "日" }),
+      h("a", { class: "icon-btn", href: "#/settings", "aria-label": "設定" }, icon("gear")),
+    ]) });
   }
 
   function viewPick() {
@@ -226,7 +223,7 @@
     var snap = lastSnap();
     var pl = pool();
     mount([
-      h("header", { class: "top" }, [h("h1", { text: "分類を選ぶ", style: "font-size:20px" }), h("a", { class: "btn small ghost", href: "#/home", text: "戻る" })]),
+      h("header", { class: "top" }, [h("h1", { text: "分類を選ぶ" }), h("a", { class: "btn small ghost", href: "#/home", text: "戻る" })]),
       h("p", { class: "hint", text: "選んだ分類から12問を出題します。" }),
       h("div", { class: "card" }, h("ul", { class: "list" }, cats.map(function (c) {
         var n = pl.filter(function (q) { return q.category_id === c.id; }).length;
@@ -336,9 +333,8 @@
     viewFeedback(chosenOrig, correct, note);
   }
 
-  var LOGO_SVG = '<rect width="96" height="96" rx="22" fill="#2E54D6"/><g fill="none" stroke="#fff" stroke-width="4"><rect x="18" y="18" width="27" height="27" rx="7"/><rect x="18" y="51" width="27" height="27" rx="7"/><rect x="51" y="51" width="27" height="27" rx="7"/></g><rect x="51" y="18" width="27" height="27" rx="7" fill="#fff"/><path d="M57 32l6 6 10-12" stroke="#2E54D6" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-  var OK_SVG ='<circle cx="12" cy="12" r="10" fill="#2E54D6"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-  var NG_SVG = '<circle cx="12" cy="12" r="10" fill="#C2571A"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
+  var OK_SVG = '<circle cx="12" cy="12" r="10" fill="#111111"/><path d="M7 12.5l3.2 3.2L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  var NG_SVG = '<circle cx="12" cy="12" r="10" fill="#c0393b"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>';
 
   function viewFeedback(chosenOrig, correct, note) {
     var sess = S.session, it = sess.items[sess.idx], q = it.q;
@@ -473,13 +469,13 @@
       ]);
     });
     mount([
-      h("header", { class: "top" }, [h("h1", { text: "間違えた問題", style: "font-size:20px" }), h("button", { class: "btn small ghost", type: "button", text: "結果に戻る", onclick: viewResult })]),
+      h("header", { class: "top" }, [h("h1", { text: "間違えた問題" }), h("button", { class: "btn small ghost", type: "button", text: "結果に戻る", onclick: viewResult })]),
       h("section", { class: "card" }, det),
     ]);
   }
 
   /* ---------- 分析 ---------- */
-  var PALETTE = ["#2E54D6", "#C2571A", "#1E8E6B", "#8A4FD0", "#B8860B", "#D1457D", "#5A6072"];
+  var PALETTE = ["#111111", "#2f6df6", "#f5b82e", "#e8681f", "#7c3aed", "#c0393b", "#999999"];
   function viewAnalysis() {
     var all = validAnswers();
     var nAns = all.length, ok = all.filter(function (a) { return a.correct; }).length;
@@ -525,7 +521,7 @@
     }
     var streak = L.streakDays(Store.state.sessions.map(function (s) { return s.date; }), today());
     mount([
-      h("header", { class: "top" }, h("h1", { text: "分析", style: "font-size:24px" })),
+      h("header", { class: "top" }, h("h1", { text: "分析" })),
       stats,
       h("p", { class: "hint", style: "margin-top:8px", text: "連続 " + streak + "日・セッション " + Store.state.sessions.length + "回" }),
       trend, weakCard,
@@ -540,10 +536,10 @@
     function Y(v) { return pt + (H - pt - pb) * (1 - v / 100); }
     var s = "";
     [0, 25, 50, 75, 100].forEach(function (v) {
-      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#E3E6EE"/><text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" font-size="10" fill="#5A6072" text-anchor="end">' + v + "</text>";
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#eeeeee"/><text x="' + (pl - 6) + '" y="' + (Y(v) + 4) + '" font-size="10" fill="#666666" text-anchor="end">' + v + "</text>";
     });
     function dl(ts) { var d = new Date(ts); return (d.getMonth() + 1) + "/" + d.getDate(); }
-    s += '<text x="' + pl + '" y="' + (H - 6) + '" font-size="10" fill="#5A6072">' + dl(t0) + '</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="10" fill="#5A6072" text-anchor="end">' + dl(t1) + "</text>";
+    s += '<text x="' + pl + '" y="' + (H - 6) + '" font-size="10" fill="#666666">' + dl(t0) + '</text><text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="10" fill="#666666" text-anchor="end">' + dl(t1) + "</text>";
     var active = series.filter(function (x) { return S.series[x.id]; });
     active.forEach(function (sr, k) {
       var color = PALETTE[series.indexOf(sr) % PALETTE.length];
@@ -567,7 +563,7 @@
     future.forEach(function (r) { var d = L.daysBetween(td, r.due); var k = d === 1 ? "明日" : d <= 7 ? d + "日後" : "8日以降"; groups[k] = (groups[k] || 0) + 1; });
     var order = ["明日", "2日後", "3日後", "4日後", "5日後", "6日後", "7日後", "8日以降"].filter(function (k) { return groups[k]; });
     var kids = [
-      h("header", { class: "top" }, h("h1", { text: "復習", style: "font-size:24px" })),
+      h("header", { class: "top" }, h("h1", { text: "復習" })),
       h("section", { class: "card review-card" }, [
         h("div", { class: "txt" }, [h("h2", { text: "今日の復習" }), h("div", { class: "big", text: due.length + "問" }), h("div", { class: "weak", text: "復習中は全部で " + reviews.length + "問" })]),
         h("button", { class: "btn primary small", type: "button", text: "復習する", disabled: due.length ? null : true, onclick: startReview }),
@@ -611,7 +607,7 @@
     } });
     var nRev = D.questions.filter(function (q) { return q.status === "reviewed"; }).length;
     mount([
-      h("header", { class: "top" }, [h("h1", { text: "設定", style: "font-size:24px" }), h("a", { class: "btn small ghost", href: "#/home", text: "戻る" })]),
+      h("header", { class: "top" }, [h("h1", { text: "設定" }), h("a", { class: "btn small ghost", href: "#/home", text: "戻る" })]),
       h("section", { class: "card" }, [
         h("label", { class: "switch", for: "inc" }, [h("span", { text: "確認前の問題も出題する" }), cb]),
         h("p", { class: "hint", text: "確認済み " + nRev + "問のほか、確認前の " + (D.questions.length - nRev) + "問を含めます。" }),
@@ -748,7 +744,7 @@
   // 保存領域を開けない・読めないとき、「空」として進まない（進むと、保存済みの記録が見えなくなる）
   function viewStorageError(err) {
     mount([
-      h("header", { class: "top" }, h("h1", { text: "記録を読み込めませんでした", style: "font-size:22px" })),
+      h("header", { class: "top" }, h("h1", { text: "記録を読み込めませんでした" })),
       h("section", { class: "card" }, [
         h("p", { text: "解いた記録が消えたわけではありません。このブラウザの保存領域を、いま開けないだけの可能性が高いです。" }),
         h("p", { class: "hint", text: "理由：" + (err && err.message || "不明") }),
