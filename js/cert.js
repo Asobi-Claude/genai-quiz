@@ -45,6 +45,11 @@
   function mockSize(exam) { return Math.min(exam.questions, pool(exam.id).length); }
 
   /* ---------- 部品 ---------- */
+  // 問題データの `コード` を code 要素にする。中身は文字として入れるので、HTML は解釈されない
+  function rich(text) {
+    // !`コマンド` は Claude Code の構文で、バッククォートも本文の一部なので残す
+    return text.split(/(!?`[^`]+`)/).map(function (t, i) { return i % 2 ? h("code", { text: t.charAt(0) === "!" ? t : t.slice(1, -1) }) : t; });
+  }
   function page(main, nav) {
     window.UI.mount(main.filter(Boolean), { nav: nav ? "cert" : null, side: h("span", { class: "schedule-tag", text: "2027年1〜2月受験予定" }) });
   }
@@ -224,14 +229,14 @@
     if (onclick) Object.assign(attrs, { type: "button", role: multi ? "checkbox" : "radio", "aria-checked": state === "on" ? "true" : "false", onclick: onclick });
     return h(onclick ? "button" : "div", attrs, [
       h("span", { class: "play-btn", "aria-hidden": "true", text: "ABCDE".charAt(pos) }),
-      h("span", { class: "domain-main", text: it.q.choices[orig] }),
+      h("span", { class: "domain-main" }, h("span", null, rich(it.q.choices[orig]))),
       tag,
     ]);
   }
   function questionCard(it) {
     return h("section", { class: "hero-card" }, [
       it.q.answers.length > 1 ? h("div", null, h("span", { class: "status-pill", text: "2つ選べ" })) : null,
-      h("p", { class: "question-text", text: it.q.question }),
+      h("p", { class: "question-text" }, rich(it.q.question)),
     ]);
   }
 
@@ -305,7 +310,7 @@
 
   function explanation(q) {
     return [
-      h("p", { text: q.explanation }),
+      h("p", null, rich(q.explanation)),
       h("a", { class: "source", href: q.source, target: "_blank", rel: "noopener", text: "出典：" + q.source }),
     ];
   }
@@ -367,9 +372,9 @@
       var q = it.q;
       function texts(list) { return list.map(function (i) { return q.choices[i]; }).join(" ／ "); }
       return h("details", { class: "empty-card explain" }, [
-        h("summary", { text: q.question }),
-        h("p", { class: "domain-acc-weak", text: "あなたの回答：" + (it.picked.length ? texts(it.picked) : "未回答") }),
-        h("p", { class: "domain-acc", text: "正解：" + texts(q.answers) }),
+        h("summary", null, rich(q.question)),
+        h("p", { class: "domain-acc-weak" }, rich("あなたの回答：" + (it.picked.length ? texts(it.picked) : "未回答"))),
+        h("p", { class: "domain-acc" }, rich("正解：" + texts(q.answers))),
       ].concat(explanation(q)));
     });
     var mm = Math.floor(R.seconds / 60), ss = R.seconds % 60;

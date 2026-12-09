@@ -521,6 +521,7 @@ main {
 .explain summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .source { font-size: 11px; color: var(--ink-muted); overflow-wrap: anywhere; }
 .question-text, .domain-main, .explain { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .92em; background: var(--track); border-radius: 4px; padding: 0 3px; }
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mock-cta.sub { background: var(--surface-muted); color: var(--ink); box-shadow: var(--shadow-btn); }
 .mock-cta.sub:disabled { color: var(--ink-muted); opacity: .5; }
